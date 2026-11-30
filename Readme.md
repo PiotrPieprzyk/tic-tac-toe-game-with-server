@@ -1,8 +1,30 @@
 # Tic-tac-toe with server
 
+[![CI](https://github.com/PiotrPieprzyk/tic-tac-toe-game-with-server/actions/workflows/ci.yml/badge.svg)](https://github.com/PiotrPieprzyk/tic-tac-toe-game-with-server/actions/workflows/ci.yml)
+
+**I over-engineered tic-tac-toe on purpose, to learn the backend half of fullstack: from a domain model to PostgreSQL
+and Terraform on AWS.**
+
+**Status:** runs on demand. The AWS stack is paused between demos to save cost (about $0.035/hour running,
+$1–1.5/month paused), and one Terraform variable starts it again. You can run the whole stack locally with
+`docker compose up --build`.
+
 A multiplayer tic-tac-toe game: players pick a name, create or join a room, and play in real time over websockets.
 I built it to learn. Backend development, AWS and Terraform were new to me, and the project is where I practised them
-end to end, from a domain model to a deployed, HTTPS-secured stack.
+end to end, from a domain model to a stack that is deployable on demand.
+
+**CI** runs the backend story tests twice, against in-memory repositories and against a real PostgreSQL 16, plus the
+frontend Vitest suites (jsdom and headless Chromium) and `terraform fmt` + `validate`.
+
+## What I learned
+
+- Keeping the domain pure (no I/O, no mutation) made the same story tests pass against both Mock and Postgres
+  repositories without changing a single test.
+- Writing the story and its test before the code: the test is the spec, so I never bent an assertion to make it pass.
+- Infrastructure is code too: moving from Node deploy scripts to Terraform gave me one variable that pauses or
+  resumes the whole stack.
+- Security is about defaults: no inbound ports (an outbound Cloudflare Tunnel), IMDSv2 with hop limit 1, and a database
+  role that can only read and write rows.
 
 ## Content
 

@@ -1,6 +1,8 @@
 import WebSocket from 'ws';
 
-export function waitForEvent(wsClient: WebSocket, eventType: string, timeoutMs = 100): Promise<{eventType: string; dto: Record<string, unknown>}> {
+// The default only bounds how long a test waits for an event it expects, so it is generous: 100 ms flaked under
+// parallel Jest workers. Tests that assert an event is NOT sent pass their own short timeout (150 ms).
+export function waitForEvent(wsClient: WebSocket, eventType: string, timeoutMs = 1000): Promise<{eventType: string; dto: Record<string, unknown>}> {
     return new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error(`Timeout waiting for event: ${eventType}`)), timeoutMs);
         wsClient.on('message', (data) => {
