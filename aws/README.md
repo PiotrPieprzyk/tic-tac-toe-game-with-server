@@ -22,7 +22,7 @@ steps. Running the app on it is done by small Node scripts.
 
 ![img.png](img.png)
 
-Cost and sizing are the the same as before: about **$0.035/hour** running, **$1–1.5/month** paused, and **$0** after
+Cost and sizing are the same as before: about **$0.035/hour** running, **$1–1.5/month** paused, and **$0** after
 teardown
 (the state bucket costs a fraction of a cent).
 

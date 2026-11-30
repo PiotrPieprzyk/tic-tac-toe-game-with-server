@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Story tests against the in-memory (Mock) repositories: the default `npm test`.
+  backend-mock:
+    name: Backend · Jest (Mock repositories)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit
+      - run: npm test
+
+  # The same story tests against a real PostgreSQL 16, as `docker compose --profile test run --rm backend-test` does
+  # locally: apply the migrations, then run Jest in band (each test file truncates every table, so workers would race).
+  backend-postgres:
+    name: Backend · Jest (PostgreSQL 16)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tic_tac_toe_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tic_tac_toe_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/tic_tac_toe_test
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Apply migrations
+        run: npm run migrate up
+      - run: npm test -- --runInBand
+
+  # Unit tests (jsdom), story specs and Storybook stories (both in headless Chromium).
+  frontend:
+    name: Frontend · Vitest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium for browser-mode tests
+        run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec vitest run
+        env:
+          STORYBOOK_DISABLE_TELEMETRY: 1
+
+  # Formatting and a provider-level validation of both Terraform roots. No credentials and no remote state:
+  # `init -backend=false` only downloads the providers pinned in .terraform.lock.hcl.
+  terraform:
+    name: Terraform · fmt + validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aws
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "^1.11"  # matches required_version ">= 1.11, < 2.0" in infra/versions.tf
+      - run: terraform fmt -check -recursive -diff
+      - name: Validate infra/
+        run: |
+          terraform -chdir=infra init -backend=false -input=false
+          terraform -chdir=infra validate
+      - name: Validate bootstrap/
+        run: |
+          terraform -chdir=bootstrap init -backend=false -input=false
+          terraform -chdir=bootstrap validate
