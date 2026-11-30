@@ -5,6 +5,9 @@
 **I over-engineered tic-tac-toe on purpose, to learn the backend half of fullstack: from a domain model to PostgreSQL
 and Terraform on AWS.**
 
+**Case study:** [case.ttt.piotrpieprzyk.com](https://case.ttt.piotrpieprzyk.com): the game flow, domain, data and
+infrastructure in five interactive diagrams, with the trade-offs.
+
 **Status:** runs on demand. The AWS stack is paused between demos to save cost (about $0.035/hour running,
 $1–1.5/month paused), and one Terraform variable starts it again. You can run the whole stack locally with
 `docker compose up --build`.
